@@ -4,17 +4,7 @@ import joblib
 import pandas as pd
 import streamlit as st
 import plotly.express as px
-import os
-import pandas as pd
 
-@st.cache_data
-def load_data():
-    path = os.path.join(
-    ROOT,
-    "SCMS_Delivery_History_Dataset.csv"
-)
-    data = pd.read_csv(path)
-    return data
 # -------------------------------
 # 1. PAGE CONFIGURATION
 # -------------------------------
@@ -27,8 +17,9 @@ st.set_page_config(
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
+
 # -------------------------------
-# 2. LOAD DATA AND MODELS
+# 2. LOAD DATA
 # -------------------------------
 
 @st.cache_data
@@ -36,14 +27,11 @@ def load_data():
 
     path = os.path.join(
         ROOT,
-        "data",
-        "raw",
         "SCMS_Delivery_History_Dataset.csv"
     )
 
     if not os.path.exists(path):
         st.error(f"Dataset not found: {path}")
-        st.write("Available files:", os.listdir(ROOT))
         st.stop()
 
     data = pd.read_csv(path)
@@ -71,19 +59,24 @@ def load_data():
     return data
 
 
+# -------------------------------
+# 3. LOAD MODELS
+# -------------------------------
+
 @st.cache_resource
 def load_models():
-    path = os.path.join(ROOT, "models")
 
     return {
         "Decision Tree": joblib.load(
-            os.path.join(path, "decision_tree_model.pkl")
+            os.path.join(ROOT, "decision_tree_model.pkl")
         ),
+
         "Random Forest": joblib.load(
-            os.path.join(path, "random_forest_model.pkl")
+            os.path.join(ROOT, "random_forest_model.pkl")
         ),
+
         "Logistic Regression": joblib.load(
-            os.path.join(path, "logistic_regression_model.pkl")
+            os.path.join(ROOT, "logistic_regression_model.pkl")
         )
     }
 
@@ -91,8 +84,9 @@ def load_models():
 df = load_data()
 models = load_models()
 
+
 # -------------------------------
-# 3. SIDEBAR
+# 4. SIDEBAR
 # -------------------------------
 
 st.sidebar.title("📦 Supply Chain AI")
@@ -102,16 +96,22 @@ page = st.sidebar.radio(
     ["Overview", "Predict Shipment Risk", "Risk Analytics"]
 )
 
-st.sidebar.caption("AI-Based Supply Chain Risk Prediction System")
+st.sidebar.caption(
+    "AI-Based Supply Chain Risk Prediction System"
+)
+
 
 # -------------------------------
-# 4. OVERVIEW
+# 5. OVERVIEW
 # -------------------------------
 
 if page == "Overview":
 
     st.title("Supply Chain Risk Dashboard")
-    st.write("Historical shipment performance and delivery insights.")
+
+    st.write(
+        "Historical shipment performance and delivery insights."
+    )
 
     total = len(df)
     late = int(df["Late_Delivery"].sum())
@@ -130,6 +130,7 @@ if page == "Overview":
     left, right = st.columns(2)
 
     with left:
+
         st.subheader("Delivery Status")
 
         status = pd.DataFrame({
@@ -147,6 +148,7 @@ if page == "Overview":
         st.plotly_chart(fig, use_container_width=True)
 
     with right:
+
         st.subheader("Shipment Mode Performance")
 
         mode_data = (
@@ -168,27 +170,21 @@ if page == "Overview":
 
         st.plotly_chart(fig, use_container_width=True)
 
+
 # -------------------------------
-# 5. SHIPMENT RISK PREDICTION
+# 6. SHIPMENT RISK PREDICTION
 # -------------------------------
 
 elif page == "Predict Shipment Risk":
 
     st.title("🔍 Predict Shipment Risk")
-    st.write("Enter shipment information to predict its delivery risk.")
 
-    categorical_columns = [
-        "Country",
-        "Shipment Mode",
-        "Vendor",
-        "Manufacturing Site",
-        "Product Group",
-        "Sub Classification",
-        "Fulfill Via",
-        "Vendor INCO Term"
-    ]
+    st.write(
+        "Enter shipment information to predict its delivery risk."
+    )
 
     def get_options(column):
+
         return sorted(
             df[column].dropna().astype(str).unique().tolist()
         )
@@ -200,6 +196,7 @@ elif page == "Predict Shipment Risk":
         col1, col2 = st.columns(2)
 
         with col1:
+
             country = st.selectbox(
                 "Country", get_options("Country")
             )
@@ -222,6 +219,7 @@ elif page == "Predict Shipment Risk":
             )
 
         with col2:
+
             sub_classification = st.selectbox(
                 "Sub Classification",
                 get_options("Sub Classification")
@@ -237,11 +235,15 @@ elif page == "Predict Shipment Risk":
             )
 
             quantity = st.number_input(
-                "Line Item Quantity", min_value=0.0, value=100.0
+                "Line Item Quantity",
+                min_value=0.0,
+                value=100.0
             )
 
             weight = st.number_input(
-                "Weight (Kilograms)", min_value=0.0, value=100.0
+                "Weight (Kilograms)",
+                min_value=0.0,
+                value=100.0
             )
 
         scheduled_date = st.date_input(
@@ -283,29 +285,43 @@ elif page == "Predict Shipment Risk":
         prediction = int(model.predict(input_data)[0])
 
         probabilities = model.predict_proba(input_data)[0]
+
         late_index = list(model.classes_).index(1)
+
         probability = probabilities[late_index] * 100
 
         st.divider()
+
         st.subheader("Prediction Result")
 
         if prediction == 1:
+
             st.error("⚠️ Predicted Status: Late Delivery")
+
         else:
+
             st.success("✅ Predicted Status: On-Time Delivery")
 
         c1, c2 = st.columns(2)
 
-        c1.metric("Estimated Late Probability", f"{probability:.2f}%")
-        c2.metric("Selected Model", selected_model)
+        c1.metric(
+            "Estimated Late Probability",
+            f"{probability:.2f}%"
+        )
+
+        c2.metric(
+            "Selected Model",
+            selected_model
+        )
 
         st.caption(
             "Probability is the model's estimated score, "
             "not a guaranteed delivery outcome."
         )
 
+
 # -------------------------------
-# 6. RISK ANALYTICS
+# 7. RISK ANALYTICS
 # -------------------------------
 
 elif page == "Risk Analytics":
@@ -319,13 +335,19 @@ elif page == "Risk Analytics":
         .reset_index()
     )
 
-    country_data = country_data[country_data["count"] >= 30]
-    country_data["Late Rate (%)"] = country_data["mean"] * 100
+    country_data = country_data[
+        country_data["count"] >= 30
+    ]
+
+    country_data["Late Rate (%)"] = (
+        country_data["mean"] * 100
+    )
 
     st.subheader("Country-wise Delivery Risk")
 
     country_data = country_data.sort_values(
-        "Late Rate (%)", ascending=False
+        "Late Rate (%)",
+        ascending=False
     )
 
     fig = px.bar(
@@ -344,18 +366,25 @@ elif page == "Risk Analytics":
         .reset_index()
     )
 
-    vendor_data = vendor_data[vendor_data["count"] >= 50]
-    vendor_data["Late Rate (%)"] = vendor_data["mean"] * 100
+    vendor_data = vendor_data[
+        vendor_data["count"] >= 50
+    ]
+
+    vendor_data["Late Rate (%)"] = (
+        vendor_data["mean"] * 100
+    )
 
     st.subheader("Vendor-wise Delivery Risk")
 
     vendor_data = vendor_data.sort_values(
-        "Late Rate (%)", ascending=False
+        "Late Rate (%)",
+        ascending=False
     )
 
     st.dataframe(
-        vendor_data[["Vendor", "count", "Late Rate (%)"]]
-        .rename(columns={"count": "Shipments"}),
+        vendor_data[
+            ["Vendor", "count", "Late Rate (%)"]
+        ].rename(columns={"count": "Shipments"}),
         use_container_width=True,
         hide_index=True
     )
