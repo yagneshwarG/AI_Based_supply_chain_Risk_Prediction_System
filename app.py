@@ -10,11 +10,9 @@ import pandas as pd
 @st.cache_data
 def load_data():
     path = os.path.join(
-        os.path.dirname(__file__),
-        "data",
-        "raw",
-        "SCMS_Delivery_History_Dataset.csv"
-    )
+    ROOT,
+    "SCMS_Delivery_History_Dataset.csv"
+)
     data = pd.read_csv(path)
     return data
 # -------------------------------
