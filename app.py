@@ -35,10 +35,19 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 
 @st.cache_data
 def load_data():
+
     path = os.path.join(
-        ROOT, "data", "raw",
+        ROOT,
+        "data",
+        "raw",
         "SCMS_Delivery_History_Dataset.csv"
     )
+
+    if not os.path.exists(path):
+        st.error(f"Dataset not found: {path}")
+        st.write("Available files:", os.listdir(ROOT))
+        st.stop()
+
     data = pd.read_csv(path)
 
     for col in [
@@ -47,7 +56,9 @@ def load_data():
         "Delivery Recorded Date"
     ]:
         data[col] = pd.to_datetime(
-            data[col], format="%d-%b-%y", errors="coerce"
+            data[col],
+            format="%d-%b-%y",
+            errors="coerce"
         )
 
     data["Delay_Days"] = (
