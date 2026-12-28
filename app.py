@@ -4,7 +4,19 @@ import joblib
 import pandas as pd
 import streamlit as st
 import plotly.express as px
+import os
+import pandas as pd
 
+@st.cache_data
+def load_data():
+    path = os.path.join(
+        os.path.dirname(__file__),
+        "data",
+        "raw",
+        "SCMS_Delivery_History_Dataset.csv"
+    )
+    data = pd.read_csv(path)
+    return data
 # -------------------------------
 # 1. PAGE CONFIGURATION
 # -------------------------------
